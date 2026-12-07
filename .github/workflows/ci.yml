@@ -118,11 +118,11 @@ jobs:
 
       - name: Install SwiftLint
         run: |
-          SWIFTLINT_VERSION=0.57.0
-          curl -sL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux.zip" -o swiftlint.zip
-          unzip -q swiftlint.zip swiftlint
-          chmod +x swiftlint
-          sudo mv swiftlint /usr/local/bin/
+          SWIFTLINT_VERSION=0.65.1
+          curl -sL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip" -o swiftlint.zip
+          unzip -q swiftlint.zip swiftlint-static
+          chmod +x swiftlint-static
+          sudo mv swiftlint-static /usr/local/bin/swiftlint
 
       - name: Run SwiftLint
         run: swiftlint lint --strict --config .swiftlint.yml
@@ -143,7 +143,7 @@ jobs:
         needs.changes.outputs.app == 'true' ||
         needs.changes.outputs.ci == 'true'
       )
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
