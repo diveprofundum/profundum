@@ -2,6 +2,11 @@
 # https://embarkstudios.github.io/cargo-deny/
 
 [advisories]
+ignore = [
+    # basic-toml is unmaintained; pulled in at build time only via
+    # uniffi_bindgen -> askama_derive. No upgrade path as of uniffi 0.33.
+    { id = "RUSTSEC-2026-0374", reason = "build-time only via uniffi_bindgen/askama; no maintained alternative upstream" },
+]
 
 [licenses]
 allow = [

@@ -2,7 +2,10 @@
 set -euo pipefail
 
 STAGED_RS=$(git diff --cached --name-only --diff-filter=ACM -- 'core/*.rs' 'core/**/*.rs')
-STAGED_SWIFT=$(git diff --cached --name-only --diff-filter=ACM -- '*.swift')
+# Explicit paths bypass .swiftlint.yml `included:`, so mirror it here.
+STAGED_SWIFT=$(git diff --cached --name-only --diff-filter=ACM -- \
+  'apple/DivelogCore/Sources/*.swift' 'Profundum/Profundum/*.swift' \
+  | grep -v '^apple/DivelogCore/Sources/RustBridge/Generated/' || true)
 
 if [ -n "$STAGED_RS" ]; then
   echo "pre-commit: checking Rust formatting..."

@@ -715,6 +715,23 @@ final class ShearwaterCloudImportTests: XCTestCase {
         XCTAssertNil(dive.exitLat)
     }
 
+    func testImportIgnoresMalformedAndOutOfRangeGnss() throws {
+        let path = try createShearwaterDB(dives: [
+            ShearwaterTestDive(diveId: 1, diveDate: "2024-01-01 08:00:00", depthFt: 50,
+                               durationSec: 1800, serial: "SN001",
+                               gnssEntryLocation: "abc",
+                               gnssExitLocation: "91.0, 0"),
+        ])
+
+        let result = try importService.importFromFile(at: path)
+        XCTAssertEqual(result.divesImported, 1)
+        let dive = try diveService.listDives()[0]
+        XCTAssertNil(dive.lat)
+        XCTAssertNil(dive.lon)
+        XCTAssertNil(dive.exitLat)
+        XCTAssertNil(dive.exitLon)
+    }
+
     func testImportEnvironmentFields() throws {
         let path = try createShearwaterDB(dives: [
             ShearwaterTestDive(diveId: 1, diveDate: "2024-01-01 08:00:00", depthFt: 50,
@@ -1208,6 +1225,37 @@ final class ShearwaterCloudImportTests: XCTestCase {
         XCTAssertEqual(dive.endGf99, 42.0, "endGf99 should be restored from the source row")
         // GFs stay nil here because the fixture has no parseable binary log —
         // the point is the dive was updated, not skipped.
+    }
+
+    func testReimportBackfillsMissingGps() throws {
+        let path = try createShearwaterDB(dives: [
+            ShearwaterTestDive(
+                diveId: 1, diveDate: "2024-06-15 10:30:00", depthFt: 100,
+                durationSec: 3600, serial: "SN001",
+                gnssEntryLocation: "17.31584, -87.53497",
+                gnssExitLocation: "17.31610, -87.53520"
+            ),
+        ])
+
+        XCTAssertEqual(try importService.importFromFile(at: path).divesImported, 1)
+        let diveId = try diveService.listDives()[0].id
+
+        try database.dbQueue.write { db in
+            try db.execute(
+                sql: "UPDATE dives SET lat = NULL, lon = NULL, exit_lat = NULL, exit_lon = NULL WHERE id = ?",
+                arguments: [diveId]
+            )
+        }
+
+        let reimport = try importService.importFromFile(at: path)
+        XCTAssertEqual(reimport.divesImported, 0)
+        XCTAssertEqual(reimport.divesBackfilled, 1)
+
+        let dive = try diveService.listDives()[0]
+        XCTAssertEqual(dive.lat!, 17.31584, accuracy: 0.00001)
+        XCTAssertEqual(dive.lon!, -87.53497, accuracy: 0.00001)
+        XCTAssertEqual(dive.exitLat!, 17.31610, accuracy: 0.00001)
+        XCTAssertEqual(dive.exitLon!, -87.53520, accuracy: 0.00001)
     }
 
     /// In a multi-computer group, a later row must still be able to fill
