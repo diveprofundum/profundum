@@ -16,6 +16,7 @@ Project guidance for AI coding agents (Zed, OpenCode, Claude Code, Codex) workin
 Use the root `Makefile` targets rather than ad-hoc commands:
 
 ```bash
+make setup-hooks       # One-time setup: enable tracked pre-commit & pre-push Git hooks
 make rust-test         # Fast Rust compute core tests (cargo test --locked)
 make rust-lint         # cargo fmt --check + clippy (-D warnings)
 make swift-lint        # SwiftLint strict (.swiftlint.yml)
@@ -88,25 +89,22 @@ namespace divelog_compute {
 - Agent commits locally; user pushes the branch; agent opens the PR and completes Steps 7–8.
 
 ### Mandatory 8-Step Validation Suite
-Run Steps 1–6 locally **before opening a PR** (for fast intermediate Rust edits, iterate with `make rust-lint && make rust-test`, then run the full suite before PR creation):
+### Mandatory Pre-PR Validation Suite
+Run Steps 1–2 locally **before opening a PR** (for fast intermediate Rust edits, iterate with `make rust-lint && make rust-test`):
 
 | Step | Command | Notes |
 |------|---------|-------|
-| 1. Lint | `make lint` | `cargo fmt --check`, `clippy -D warnings`, `swiftlint --strict` |
-| 2. Tests | `make test` | Runs `rust-test` then `swift-test` (rebuilds XCFramework if `core/` changed) |
-| 3. Build | `xcodebuild build -project Profundum/Profundum.xcodeproj -scheme Profundum -destination 'platform=macOS' -quiet` | Verify macOS app target builds cleanly |
-| 4. Security | `make security` | `cargo audit` + `cargo deny check` |
-| 5. Mutation testing | `make mutants` | Incremental `--in-diff` vs `main` (skips if `core/` unchanged). **Never run `FULL=1` as a PR step** (~45 min). **Run alone** (never in parallel with builds/tests). Inspect `core/mutants.out/missed.txt` for survivors rather than dumping raw logs. |
-| 6. Version check | `make version-check` | Required if any manifest or `VERSION` changed |
+| 1. Pre-PR Gate | `make check` | Runs `lint`, `test` (Rust + Swift + XCFramework), `macos-build`, `security` (`audit` + `deny`), and `version-check`. |
+| 2. Mutation testing | `make mutants` | Incremental `--in-diff` vs `main` (skips automatically if `core/` is unchanged). **Never run `FULL=1` as a PR step** (~45 min). **Run alone** (never in parallel with `make check`). Inspect `core/mutants.out/missed.txt` for survivors rather than dumping raw logs. |
 
-Run Steps 7–8 **after opening the PR**:
+Run Steps 3–4 **after opening the PR**:
 
 | Step | Action | Notes |
 |------|--------|-------|
-| 7. Self-review | Run `/review-pr` skill | Structured review against project checklist |
-| 8. Second-opinion review | Run an independent review using a different model family (e.g., `openai/gpt-6.2-sol` when authoring with Claude, or `anthropic/claude-opus-5.5` when authoring with GPT) | Spawn a review subagent or secondary thread to audit the PR diff for bugs, edge cases, and regressions |
+| 3. Self-review | Run `/review-pr` skill | Structured review against project checklist |
+| 4. Second-opinion review | Run an independent review using a different model family (e.g., `openai/gpt-6.2-sol` when authoring with Claude, or `anthropic/claude-opus-5.5` when authoring with GPT) | Spawn a review subagent or secondary thread to audit the PR diff for bugs, edge cases, and regressions |
 
-All 8 steps are mandatory. Do not skip any step.
+All 4 steps are mandatory. Do not skip any step.
 
 ## Project Roadmap
 

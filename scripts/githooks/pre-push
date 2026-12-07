@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "pre-push: verifying monorepo version consistency..."
+make version-check
+
+if ! git diff --quiet origin/main...HEAD -- core/ 2>/dev/null; then
+  echo "pre-push: core/ changed — running make rust-test..."
+  make rust-test
+fi
