@@ -83,12 +83,12 @@ namespace divelog_compute {
 - Coverage targets: **95% project** (Rust + Swift), **90% patch** (`cargo install cargo-llvm-cov` for local `make coverage`).
 - View-layer wiring is verified via manual QA checklist until UI test infrastructure exists.
 
-### Branch & PR Workflow
-- One Linear issue per branch named `dev/<ticket>` using lowercase key only (e.g., `dev/pro-70`), not Linear's slug.
-- Mark the Linear issue **In Progress** when starting; include the issue key in the PR title.
-- Agent commits locally; user pushes the branch; agent opens the PR and completes Steps 7–8.
+### Branch & PR Workflow (Linear MCP)
+- **Fetch & claim issue first**: Before creating a branch or editing code, query Linear via the `linear` MCP server (`get_issue`) to read the ticket's full description, acceptance criteria, and sub-issues, then move the issue status to **In Progress**.
+- **Branch naming**: Create one branch per Linear issue named `dev/<ticket>` using the lowercase issue key only (e.g., `dev/pro-70`), never Linear's auto-generated slug. If resuming an existing `dev/<ticket>` branch, look up the matching `PRO-*` issue in Linear first to verify context.
+- **Commits & PR creation**: The agent commits locally with clear messages; the user pushes the branch (`git push`). Once pushed, the agent opens the PR with `[PRO-<num>]` in the title, summarizes verification results, and attaches the PR URL as a comment or link on the Linear issue.
+- **Post-PR review**: After opening the PR, complete Steps 3–4 (`/review-pr` self-review + independent cross-model review) before marking the Linear issue **In Review**.
 
-### Mandatory 8-Step Validation Suite
 ### Mandatory Pre-PR Validation Suite
 Run Steps 1–2 locally **before opening a PR** (for fast intermediate Rust edits, iterate with `make rust-lint && make rust-test`):
 
