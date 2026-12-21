@@ -196,14 +196,44 @@ public enum DiveDataMapper {
     }
 
     /// First usable fix becomes the entry. Every later usable fix replaces the exit.
-    public static func recordLocation(lat: Double, lon: Double, on dive: inout ParsedDive) {
+    public static func recordLocation(
+        lat: Double, lon: Double,
+        entryLat: inout Double?, entryLon: inout Double?,
+        exitLat: inout Double?, exitLon: inout Double?
+    ) {
         guard isUsableCoordinate(lat: lat, lon: lon) else { return }
-        if dive.lat == nil || dive.lon == nil {
-            dive.lat = lat
-            dive.lon = lon
+        if entryLat == nil || entryLon == nil {
+            entryLat = lat
+            entryLon = lon
         }
-        dive.exitLat = lat
-        dive.exitLon = lon
+        exitLat = lat
+        exitLon = lon
+    }
+
+    public static func recordLocation(lat: Double, lon: Double, on dive: inout ParsedDive) {
+        recordLocation(
+            lat: lat, lon: lon,
+            entryLat: &dive.lat, entryLon: &dive.lon,
+            exitLat: &dive.exitLat, exitLon: &dive.exitLon
+        )
+    }
+
+    /// Center and span (degrees) of a map framing two points, taking the short way
+    /// around the antimeridian. Spans have a floor so near-identical points stay zoomed in.
+    public static func mapFraming(
+        entryLat: Double, entryLon: Double, exitLat: Double, exitLon: Double,
+        padding: Double = 1.8, minSpan: Double = 0.002
+    ) -> (centerLat: Double, centerLon: Double, latSpan: Double, lonSpan: Double) {
+        var lonDelta = (exitLon - entryLon).truncatingRemainder(dividingBy: 360)
+        if lonDelta > 180 { lonDelta -= 360 } else if lonDelta < -180 { lonDelta += 360 }
+        var centerLon = (entryLon + lonDelta / 2).truncatingRemainder(dividingBy: 360)
+        if centerLon > 180 { centerLon -= 360 } else if centerLon < -180 { centerLon += 360 }
+        return (
+            centerLat: (entryLat + exitLat) / 2,
+            centerLon: centerLon,
+            latSpan: max(abs(entryLat - exitLat) * padding, minSpan),
+            lonSpan: max(abs(lonDelta) * padding, minSpan)
+        )
     }
 
     /// Fills entry or exit only where the stored dive has neither coordinate of the pair.

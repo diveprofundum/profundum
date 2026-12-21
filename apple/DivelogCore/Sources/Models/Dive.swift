@@ -38,7 +38,8 @@ public struct Dive: Identifiable, Equatable, Hashable, Sendable {
     public var lat: Double?
     public var lon: Double?
     /// Last GPS fix of the dive (Shearwater closing record, or the last location sample).
-    /// Nil when the computer reported only an entry fix, or none.
+    /// A single fix fills both pairs with the same value, so an exit equal to the entry means
+    /// the computer reported one fix. Nil means no fix, or a source with no exit location.
     public var exitLat: Double?
     public var exitLon: Double?
     public var groupId: String?

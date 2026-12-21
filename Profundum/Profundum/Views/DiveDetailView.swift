@@ -943,15 +943,13 @@ struct DiveDetailView: View {
         guard let exit else {
             return MKCoordinateRegion(center: entry, latitudinalMeters: 500, longitudinalMeters: 500)
         }
-        let center = CLLocationCoordinate2D(
-            latitude: (entry.latitude + exit.latitude) / 2,
-            longitude: (entry.longitude + exit.longitude) / 2
+        let framing = DiveDataMapper.mapFraming(
+            entryLat: entry.latitude, entryLon: entry.longitude,
+            exitLat: exit.latitude, exitLon: exit.longitude
         )
-        let latDelta = max(abs(entry.latitude - exit.latitude) * 1.8, 0.002)
-        let lonDelta = max(abs(entry.longitude - exit.longitude) * 1.8, 0.002)
         return MKCoordinateRegion(
-            center: center,
-            span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
+            center: CLLocationCoordinate2D(latitude: framing.centerLat, longitude: framing.centerLon),
+            span: MKCoordinateSpan(latitudeDelta: framing.latSpan, longitudeDelta: framing.lonSpan)
         )
     }
 

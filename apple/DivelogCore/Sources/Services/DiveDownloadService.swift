@@ -635,14 +635,11 @@ private func sampleCallback(
         let location = v.location
         let lat = location.latitude
         let lon = location.longitude
-        guard lat.isFinite, lon.isFinite, abs(lat) <= 90, abs(lon) <= 180,
-              !(lat == 0 && lon == 0) else { break }
-        if ctx.pointee.entryLat == nil || ctx.pointee.entryLon == nil {
-            ctx.pointee.entryLat = lat
-            ctx.pointee.entryLon = lon
-        }
-        ctx.pointee.exitLat = lat
-        ctx.pointee.exitLon = lon
+        DiveDataMapper.recordLocation(
+            lat: lat, lon: lon,
+            entryLat: &ctx.pointee.entryLat, entryLon: &ctx.pointee.entryLon,
+            exitLat: &ctx.pointee.exitLat, exitLon: &ctx.pointee.exitLon
+        )
 
     case DC_SAMPLE_DECO:
         let deco = v.deco

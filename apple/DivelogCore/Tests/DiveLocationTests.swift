@@ -1,6 +1,6 @@
+@testable import DivelogCore
 import GRDB
 import XCTest
-@testable import DivelogCore
 
 final class DiveLocationTests: XCTestCase {
     func testRecordLocationKeepsFirstEntryAndLastExit() {
@@ -16,6 +16,57 @@ final class DiveLocationTests: XCTestCase {
         XCTAssertEqual(dive.lon!, -87.1, accuracy: 0.00001)
         XCTAssertEqual(dive.exitLat!, 17.2, accuracy: 0.00001)
         XCTAssertEqual(dive.exitLon!, -87.2, accuracy: 0.00001)
+    }
+
+    func testRecordLocationOnRawCoordinatesMatchesDownloadCallbackUse() {
+        var entryLat: Double?
+        var entryLon: Double?
+        var exitLat: Double?
+        var exitLon: Double?
+        let fixes: [(Double, Double)] = [(0, 0), (.nan, 1), (17.1, -87.1), (17.2, -87.2), (0, 181)]
+        for (lat, lon) in fixes {
+            DiveDataMapper.recordLocation(
+                lat: lat, lon: lon,
+                entryLat: &entryLat, entryLon: &entryLon, exitLat: &exitLat, exitLon: &exitLon
+            )
+        }
+        XCTAssertEqual(entryLat!, 17.1, accuracy: 0.00001)
+        XCTAssertEqual(entryLon!, -87.1, accuracy: 0.00001)
+        XCTAssertEqual(exitLat!, 17.2, accuracy: 0.00001)
+        XCTAssertEqual(exitLon!, -87.2, accuracy: 0.00001)
+    }
+
+    func testSingleFixFillsBothEntryAndExit() {
+        var dive = ParsedDive(
+            startTimeUnix: 0, endTimeUnix: 60, maxDepthM: 10, avgDepthM: 5, bottomTimeSec: 60
+        )
+        DiveDataMapper.recordLocation(lat: 17.1, lon: -87.1, on: &dive)
+        XCTAssertEqual(dive.lat, dive.exitLat)
+        XCTAssertEqual(dive.lon, dive.exitLon)
+    }
+
+    func testMapFramingCentersBetweenNearbyPoints() {
+        let f = DiveDataMapper.mapFraming(entryLat: 17.0, entryLon: -87.0, exitLat: 17.01, exitLon: -86.98)
+        XCTAssertEqual(f.centerLat, 17.005, accuracy: 0.00001)
+        XCTAssertEqual(f.centerLon, -86.99, accuracy: 0.00001)
+        XCTAssertEqual(f.latSpan, 0.018, accuracy: 0.00001)
+        XCTAssertEqual(f.lonSpan, 0.036, accuracy: 0.00001)
+    }
+
+    func testMapFramingTakesShortWayAcrossAntimeridian() {
+        let east = DiveDataMapper.mapFraming(entryLat: 0, entryLon: 179.9, exitLat: 0, exitLon: -179.9)
+        XCTAssertEqual(abs(east.centerLon), 180, accuracy: 0.00001)
+        XCTAssertEqual(east.lonSpan, 0.36, accuracy: 0.00001)
+
+        let west = DiveDataMapper.mapFraming(entryLat: 0, entryLon: -179.9, exitLat: 0, exitLon: 179.9)
+        XCTAssertEqual(abs(west.centerLon), 180, accuracy: 0.00001)
+        XCTAssertEqual(west.lonSpan, 0.36, accuracy: 0.00001)
+    }
+
+    func testMapFramingEnforcesMinimumSpan() {
+        let f = DiveDataMapper.mapFraming(entryLat: 5, entryLon: 5, exitLat: 5, exitLon: 5)
+        XCTAssertEqual(f.latSpan, 0.002, accuracy: 0.0000001)
+        XCTAssertEqual(f.lonSpan, 0.002, accuracy: 0.0000001)
     }
 
     func testFillingMissingCoordinatesDoesNotOverwrite() {

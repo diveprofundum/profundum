@@ -37,13 +37,13 @@ make help              # Show all targets (including iphone deploy targets)
 ### CI Pipeline & Versioning
 - **Source of truth**: Root `VERSION` file (`make version-sync V=X.Y.Z` updates all manifests).
 - **Toolchain**: Pinned in `rust-toolchain.toml` (bump deliberately in its own PR).
-- **GitHub Actions (`.github/workflows/ci.yml`)**: Path-filtered `rust-lint`, `rust-test`, `swift-test` (macOS + Codecov thresholds: **95% project**, **90% patch**), `security`[118;1:3u, and `version-check`.
+- **GitHub Actions (`.github/workflows/ci.yml`)**: Path-filtered `rust-lint`, `rust-test`, `swift-test` (macOS + Codecov thresholds: **95% project**, **90% patch**), `security`, and `version-check`.
 - **Mutation CI (`.github/workflows/mutants.yml`)**: Runs incremental `--in-diff` on PRs touching `core/**`, `rust-toolchain.toml`, or `Makefile`; full-crate run executes weekly (Mon 06:00 UTC) and via `workflow_dispatch`.
 
 ## Architecture
 
 ### Hybrid Native-First Design
-- **Native Frontends (`Profundum/`, `apple/DivelogCore/`, future `apps/`)**: SwiftUI multiplatform UI (iOS + macOS), GRDB SQLite storage (CRUD, queries, migrations 001–017), native `Codable`/`FetchableRecord` models, CoreBluetooth BLE transport, and `libdivecomputer` C protocol parsing.
+- **Native Frontends (`Profundum/`, `apple/DivelogCore/`, future `apps/`)**: SwiftUI multiplatform UI (iOS + macOS), GRDB SQLite storage (CRUD, queries, migrations 001–019), native `Codable`/`FetchableRecord` models, CoreBluetooth BLE transport, and `libdivecomputer` C protocol parsing.
 - **Rust Compute Core (`core/src/`)**: Minimal, stateless computation exposed to Swift via UniFFI (`core/src/divelog_compute.udl`) as `DivelogComputeFFI.xcframework`:
   - `lib.rs` / `error.rs`: UniFFI scaffolding (`uniffi::include_scaffolding!`) and `FormulaError`.
   - `metrics.rs`: `DiveStats` and `SegmentStats` from pure input structs.
@@ -67,7 +67,7 @@ namespace divelog_compute {
 
 ### Swift Package Layout (`apple/DivelogCore/Sources/`)
 - `Models/`: GRDB records (`Device`, `Dive`, `DiveSample`, `DiveWithSite`, `DiveSourceFingerprint`, `GasMix`, `Site`, `Teammate`, `Equipment`, `Segment`, `Formula`, `Settings`, `PredefinedDiveTag`).
-- `Database/`: `DivelogDatabase.swift` (DatabaseQueue + migrations 001–017), `DiveQuery.swift`.
+- `Database/`: `DivelogDatabase.swift` (DatabaseQueue + migrations 001–019), `DiveQuery.swift`.
 - `Services/`: `DiveService`, `FormulaService`, `ExportService`, `ShearwaterCloudImportService` (multi-computer 120s merge), `DiveComputerImportService`, `DiveDataMapper`, `DiveDownloadService`.
 - `DiveComputer/`: `BLETransport`, `IOStreamBridge`, `DCDescriptorList`, `KnownDevices`.
 - `RustBridge/`: `DivelogCompute.swift` + `Generated/` (`divelog_compute.swift`, `divelog_computeFFI.h`).
