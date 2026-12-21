@@ -1,13 +1,21 @@
-.PHONY: all test clean rust-test swift-test lint rust-lint swift-lint swift-build \
+.PHONY: all setup-hooks test clean rust-test swift-test lint rust-lint swift-lint swift-build \
+       macos-build check \
        xcframework swift-bindings libdivecomputer-xcframework verify help \
        version-check version-sync security audit deny mutants \
        coverage rust-coverage swift-coverage coverage-report \
        iphone iphone-build iphone-install iphone-launch
-
 # ──────────────────────────────────────────────────────────────
 # Default target
 # ──────────────────────────────────────────────────────────────
 all: xcframework swift-build
+
+# ──────────────────────────────────────────────────────────────
+# Set up
+# ──────────────────────────────────────────────────────────────
+# Install tracked Git hooks (pre-commit + pre-push)
+setup-hooks:
+	git config core.hooksPath scripts/githooks
+	@echo "Git hooks enabled (core.hooksPath -> scripts/githooks)"
 
 # ──────────────────────────────────────────────────────────────
 # Rust compute core
@@ -61,6 +69,17 @@ test: rust-test swift-test
 
 # Run all linters
 lint: rust-lint swift-lint
+
+# Build the macOS app target
+macos-build: swift-bindings
+	xcodebuild build \
+		-project Profundum/Profundum.xcodeproj \
+		-scheme Profundum \
+		-destination 'platform=macOS' \
+		-quiet
+
+# Single pre-PR gate (Steps 1–4 + 6; run `make mutants` alone afterward if core/ changed)
+check: lint test macos-build security version-check
 
 # Verify XCFramework integrity
 verify:

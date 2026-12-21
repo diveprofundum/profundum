@@ -37,6 +37,11 @@ public struct Dive: Identifiable, Equatable, Hashable, Sendable {
     public var surfacePressureBar: Float?
     public var lat: Double?
     public var lon: Double?
+    /// Last GPS fix of the dive (Shearwater closing record, or the last location sample).
+    /// A single fix fills both pairs with the same value, so an exit equal to the entry means
+    /// the computer reported one fix. Nil means no fix, or a source with no exit location.
+    public var exitLat: Double?
+    public var exitLon: Double?
     public var groupId: String?
     public var environment: String?
     public var maxCeilingM: Float?
@@ -83,6 +88,8 @@ public struct Dive: Identifiable, Equatable, Hashable, Sendable {
         surfacePressureBar: Float? = nil,
         lat: Double? = nil,
         lon: Double? = nil,
+        exitLat: Double? = nil,
+        exitLon: Double? = nil,
         groupId: String? = nil,
         maxCeilingM: Float? = nil,
         environment: String? = nil,
@@ -123,6 +130,8 @@ public struct Dive: Identifiable, Equatable, Hashable, Sendable {
         self.surfacePressureBar = surfacePressureBar
         self.lat = lat
         self.lon = lon
+        self.exitLat = exitLat
+        self.exitLon = exitLon
         self.groupId = groupId
         self.maxCeilingM = maxCeilingM
         self.environment = environment
@@ -189,6 +198,8 @@ extension Dive: Codable, FetchableRecord, PersistableRecord {
         case surfacePressureBar = "surface_pressure_bar"
         case lat
         case lon
+        case exitLat = "exit_lat"
+        case exitLon = "exit_lon"
         case groupId = "group_id"
         case maxCeilingM = "max_ceiling_m"
         case environment

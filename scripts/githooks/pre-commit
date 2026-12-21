@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAGED_RS=$(git diff --cached --name-only --diff-filter=ACM -- 'core/*.rs' 'core/**/*.rs')
+# Explicit paths bypass .swiftlint.yml `included:`, so mirror it here.
+STAGED_SWIFT=$(git diff --cached --name-only --diff-filter=ACM -- \
+  'apple/DivelogCore/Sources/*.swift' 'Profundum/Profundum/*.swift' \
+  | grep -v '^apple/DivelogCore/Sources/RustBridge/Generated/' || true)
+
+if [ -n "$STAGED_RS" ]; then
+  echo "pre-commit: checking Rust formatting..."
+  (cd core && cargo fmt --check)
+fi
+
+if [ -n "$STAGED_SWIFT" ]; then
+  if command -v swiftlint >/dev/null 2>&1; then
+    echo "pre-commit: running SwiftLint on staged Swift files..."
+    echo "$STAGED_SWIFT" | xargs swiftlint lint --strict --config .swiftlint.yml --
+  else
+    echo "pre-commit: warning: swiftlint not installed; skipping Swift lint"
+  fi
+fi
